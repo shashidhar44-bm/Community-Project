@@ -7,10 +7,7 @@
   ],
   "functions": {
     "api/index.py": {
-      "includeFiles": [
-        "frontend/templates/**",
-        "frontend/static/**"
-      ]
+      "includeFiles": "frontend/**"
     }
   }
 }

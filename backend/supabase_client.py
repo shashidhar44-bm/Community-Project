@@ -82,14 +82,15 @@ class SupabaseClient:
     """Lightweight client for Supabase PostgREST & Storage APIs."""
 
     def __init__(self):
-        self.url = os.environ.get(
-            'SUPABASE_URL', 'https://itnkrayljggqvcmpwypf.supabase.co'
-        ).rstrip('/')
+        self.url = os.environ.get('SUPABASE_URL', '').strip().rstrip('/')
         service_key = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '').strip()
-        anon_key = os.environ.get(
-            'SUPABASE_ANON_KEY',
-            'sb_publishable_Rf3hAE1i5Um76rwMwfxJRA_aSIu74hB',
-        ).strip()
+        anon_key = os.environ.get('SUPABASE_ANON_KEY', '').strip()
+        if not self.url:
+            raise RuntimeError('SUPABASE_URL must be configured.')
+        if not (service_key or anon_key):
+            raise RuntimeError(
+                'Configure SUPABASE_SERVICE_ROLE_KEY or SUPABASE_ANON_KEY.'
+            )
         self.key = service_key or anon_key
         self.storage_bucket = os.environ.get('SUPABASE_STORAGE_BUCKET', 'craft-assets')
 

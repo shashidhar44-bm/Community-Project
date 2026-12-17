@@ -27,17 +27,20 @@ app = Flask(
     template_folder=os.path.join(FRONTEND_DIR, 'templates'),
     static_folder=os.path.join(FRONTEND_DIR, 'static'),
 )
-app.secret_key = os.environ.get(
-    'FLASK_SECRET_KEY', 'craftconnect-artisan-marketplace-secret-2026'
-)
+app.secret_key = os.environ.get('FLASK_SECRET_KEY')
+if not app.secret_key:
+    if os.environ.get('VERCEL'):
+        raise RuntimeError('FLASK_SECRET_KEY must be configured in Vercel.')
+    app.secret_key = 'craftconnect-artisan-marketplace-secret-2026'
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.jinja_env.auto_reload = True
 
 # Local fallback upload paths (used if Supabase Storage upload is restricted)
 UPLOAD_IMG_DIR = os.path.join(FRONTEND_DIR, 'static', 'uploads', 'images')
 UPLOAD_3D_DIR = os.path.join(FRONTEND_DIR, 'static', 'uploads', 'models3d')
-os.makedirs(UPLOAD_IMG_DIR, exist_ok=True)
-os.makedirs(UPLOAD_3D_DIR, exist_ok=True)
+if not os.environ.get('VERCEL'):
+    os.makedirs(UPLOAD_IMG_DIR, exist_ok=True)
+    os.makedirs(UPLOAD_3D_DIR, exist_ok=True)
 
 app.config['UPLOAD_IMG_DIR'] = UPLOAD_IMG_DIR
 app.config['UPLOAD_3D_DIR'] = UPLOAD_3D_DIR
@@ -58,7 +61,7 @@ def allowed_3d(filename):
 
 
 def _save_uploaded_asset(file_storage, folder, local_dir, static_subpath):
-    """Upload file to Supabase Storage; fall back to local static folder if blocked."""
+    """Upload to Supabase Storage, with a local-only fallback for development."""
     ts = datetime.now().strftime('%Y%m%d%H%M%S')
     fname = secure_filename(f"{ts}_{file_storage.filename}")
     file_bytes = file_storage.read()
@@ -67,6 +70,8 @@ def _save_uploaded_asset(file_storage, folder, local_dir, static_subpath):
     try:
         return sb.upload_storage(f"{folder}/{fname}", file_bytes, content_type)
     except SupabaseError:
+        if os.environ.get('VERCEL'):
+            raise
         os.makedirs(local_dir, exist_ok=True)
         local_path = os.path.join(local_dir, fname)
         with open(local_path, 'wb') as f:

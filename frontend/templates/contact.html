@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Contact Us — CraftConnect Marketplace{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: 48px;">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-badge">Get In Touch</span>
+            <h2 class="section-title">We’d Love to Hear From You</h2>
+            <p class="section-subtitle">
+                Have questions regarding custom craft orders, artisan onboarding, or corporate gifting? Our heritage team is here to assist.
+            </p>
+            <div class="craft-divider"><span>🪷</span></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; margin-bottom: 60px;">
+            <!-- Contact Form -->
+            <div style="background: #fff; padding: 36px; border-radius: var(--radius-lg); border: 1px solid var(--sand-border); box-shadow: var(--shadow-sm);">
+                <h3 style="font-family: var(--font-heading); font-size: 1.5rem; color: var(--wood-dark); margin-bottom: 8px;">Send a Message</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">Submitted messages are stored in our support database and reviewed by administrators.</p>
+
+                <form method="POST">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Your Full Name *</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Ramesh Chandra" value="{{ name or '' }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email Address *</label>
+                            <input type="email" name="email" class="form-control" placeholder="e.g. ramesh@example.com" value="{{ email or '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" name="phone" class="form-control" placeholder="e.g. +91 98765 43210" value="{{ phone or '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Subject / Purpose *</label>
+                            <input type="text" name="subject" class="form-control" placeholder="e.g. Corporate Gifting / Artisan Verification" value="{{ subject or '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Your Detailed Message *</label>
+                        <textarea name="message" class="form-control" placeholder="Write your question, craft inquiries, or feedback..." required>{{ message or '' }}</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg btn-block">
+                        ✉️ Submit Inquiry
+                    </button>
+                </form>
+            </div>
+
+            <!-- Contact Information & Map -->
+            <div>
+                <div style="background: var(--sand-cream); border: 1px solid var(--sand-border); border-radius: var(--radius-lg); padding: 32px; margin-bottom: 24px;">
+                    <h3 style="font-family: var(--font-heading); font-size: 1.3rem; color: var(--wood-dark); margin-bottom: 20px;">Heritage Center Office</h3>
+                    
+                    <div style="display: flex; gap: 14px; margin-bottom: 18px;">
+                        <span style="font-size: 1.4rem;">📍</span>
+                        <div>
+                            <strong style="color: var(--wood-dark); display: block;">Hubballi Headquarters & Experience Studio</strong>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem; line-height: 1.5;">Hubballi, Karnataka, India</p>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 14px; margin-bottom: 18px;">
+                        <span style="font-size: 1.4rem;">📞</span>
+                        <div>
+                            <strong style="color: var(--wood-dark); display: block;">Telephone Support</strong>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem;">0123456789</p>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 14px; margin-bottom: 18px;">
+                        <span style="font-size: 1.4rem;">✉️</span>
+                        <div>
+                            <strong style="color: var(--wood-dark); display: block;">Direct Email</strong>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem;">hubballi.artisan@gmail.com</p>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 14px;">
+                        <span style="font-size: 1.4rem;">⏰</span>
+                        <div>
+                            <strong style="color: var(--wood-dark); display: block;">Operating Hours</strong>
+                            <p style="color: var(--text-secondary); font-size: 0.9rem;">Monday through Saturday: 9:30 AM to 7:00 PM IST</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ Accordion Snippet -->
+                <div style="background: #fff; border: 1px solid var(--sand-border); border-radius: var(--radius-lg); padding: 24px;">
+                    <h4 style="font-family: var(--font-heading); font-size: 1.15rem; color: var(--wood-dark); margin-bottom: 12px;">Frequently Asked Questions</h4>
+                    <details style="margin-bottom: 10px; font-size: 0.88rem; color: var(--text-secondary);">
+                        <summary style="font-weight: 700; color: var(--wood-dark); cursor: pointer; margin-bottom: 4px;">Are products GI certified?</summary>
+                        Yes, all regional crafts such as Jaipur Blue Pottery and Banarasi Silk are verified for authentic Geographical Indication standards.
+                    </details>
+                    <details style="margin-bottom: 10px; font-size: 0.88rem; color: var(--text-secondary);">
+                        <summary style="font-weight: 700; color: var(--wood-dark); cursor: pointer; margin-bottom: 4px;">Can I request custom commissions?</summary>
+                        Yes! Use this contact form or reach out directly to the artisan via their profile to request bespoke sizes or motifs.
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

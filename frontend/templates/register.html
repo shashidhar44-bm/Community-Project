@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — CraftConnect{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-card" style="max-width: 600px;">
+        <div class="auth-header">
+            <h2>Join CraftConnect</h2>
+            <p>Connect with authentic Indian artisans or register your workshop</p>
+        </div>
+
+        <form method="POST">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" name="full_name" class="form-control" placeholder="e.g. Ramesh Chandra" required>
+                </div>
+                <div class="form-group">
+                    <label>Email Address *</label>
+                    <input type="email" name="email" class="form-control" placeholder="e.g. ramesh@example.com" required>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Phone Number *</label>
+                    <input type="tel" name="phone" class="form-control" placeholder="+91 98765 43210" required>
+                </div>
+                <div class="form-group">
+                    <label>City & State *</label>
+                    <input type="text" name="location" class="form-control" placeholder="e.g. Jaipur, Rajasthan" required>
+                </div>
+            </div>
+
+            <!-- Role Selector -->
+            <div class="form-group">
+                <label>I am registering as *</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px;">
+                    <label style="border: 2px solid var(--sand-border); padding: 14px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; cursor: pointer; transition: var(--transition);" id="roleCustomerBox">
+                        <input type="radio" name="role" value="customer" checked onchange="toggleArtisanFields(false)">
+                        <div>
+                            <strong style="display: block; font-size: 0.95rem;">🛍️ Customer</strong>
+                            <small style="color: var(--text-muted); font-size: 0.78rem;">Discover & buy handmade crafts</small>
+                        </div>
+                    </label>
+                    <label style="border: 2px solid var(--sand-border); padding: 14px; border-radius: var(--radius-md); display: flex; align-items: center; gap: 10px; cursor: pointer; transition: var(--transition);" id="roleArtisanBox">
+                        <input type="radio" name="role" value="artisan" onchange="toggleArtisanFields(true)">
+                        <div>
+                            <strong style="display: block; font-size: 0.95rem;">👨‍🎨 Artisan / Maker</strong>
+                            <small style="color: var(--text-muted); font-size: 0.78rem;">Showcase & sell my handicrafts</small>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Artisan Specific Fields (Conditional) -->
+            <div id="artisanExtraFields" style="display: none; background: var(--sand-cream); padding: 16px; border-radius: var(--radius-md); margin-bottom: 20px; border: 1px solid var(--sand-border);">
+                <div class="form-group">
+                    <label>Craft Specialty / Tradition *</label>
+                    <input type="text" name="craft_specialty" class="form-control" placeholder="e.g. Blue Pottery, Handloom Weaving, Brass Casting">
+                </div>
+                <div class="form-group">
+                    <label>Artisan Story & Heritage Bio</label>
+                    <textarea name="bio" class="form-control" placeholder="Briefly describe your craft experience, generational background, awards, and workshop..." style="min-height: 80px;"></textarea>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Password *</label>
+                    <input type="password" name="password" class="form-control" placeholder="At least 6 characters" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password *</label>
+                    <input type="password" name="confirm_password" class="form-control" placeholder="Re-enter password" required minlength="6">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top: 10px;">
+                Create CraftConnect Account
+            </button>
+        </form>
+
+        <div style="text-align: center; margin-top: 24px; font-size: 0.9rem; color: var(--text-secondary);">
+            Already have an account?
+            <a href="{{ url_for('login') }}" style="color: var(--terracotta); font-weight: 700;">Log In</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleArtisanFields(isArtisan) {
+        const box = document.getElementById('artisanExtraFields');
+        box.style.display = isArtisan ? 'block' : 'none';
+    }
+
+    // Auto check if URL has ?role=artisan
+    if (window.location.search.includes('role=artisan')) {
+        document.querySelector('input[value="artisan"]').checked = true;
+        toggleArtisanFields(true);
+    }
+</script>
+{% endblock %}

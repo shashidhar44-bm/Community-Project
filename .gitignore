@@ -1,0 +1,5 @@
+.env
+__pycache__/
+*.pyc
+marketplace.db
+frontend/static/uploads/

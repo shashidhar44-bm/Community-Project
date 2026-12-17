@@ -1,0 +1,373 @@
+{% extends "base.html" %}
+
+{% block title %}Artisan Studio Dashboard — CraftConnect{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: 36px;">
+    <div class="container">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+            <div>
+                <h2>👨‍🎨 {{ artisan.full_name }}'s Workshop Studio</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem;">
+                    {{ artisan.craft_specialty }} • 📍 {{ artisan.location }} • Status:
+                    <span class="status-pill {{ artisan.approval_status }}">{{ artisan.approval_status }}</span>
+                </p>
+            </div>
+            <div>
+                <a href="{{ url_for('artisan_profile', artisan_id=artisan.id) }}" class="btn btn-outline-dark btn-sm">
+                    👁️ View Public Workshop
+                </a>
+            </div>
+        </div>
+
+        <!-- Metrics Overview Row -->
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-icon">🏺</div>
+                <div class="metric-data">
+                    <h4>{{ metrics.product_count }}</h4>
+                    <p>Total Crafts</p>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">📦</div>
+                <div class="metric-data">
+                    <h4>{{ metrics.orders_count }}</h4>
+                    <p>Orders Received</p>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">💰</div>
+                <div class="metric-data">
+                    <h4>₹{{ "{:,.0f}".format(metrics.total_sales) }}</h4>
+                    <p>Total Craft Earnings</p>
+                </div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-icon">📊</div>
+                <div class="metric-data">
+                    <h4>{{ metrics.total_stock }}</h4>
+                    <p>Items in Stock</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-layout">
+            <!-- Sidebar Navigation -->
+            <aside class="dashboard-sidebar">
+                <a href="{{ url_for('artisan_dashboard', tab='products') }}"
+                   class="dashboard-nav-item {{ 'active' if active_tab == 'products' }}">
+                    <span>🏷️</span> My Craft Catalog ({{ products|length }})
+                </a>
+                <a href="{{ url_for('artisan_dashboard', tab='add-product') }}"
+                   class="dashboard-nav-item {{ 'active' if active_tab == 'add-product' }}">
+                    <span>➕</span> Add New Craft
+                </a>
+                <a href="{{ url_for('artisan_dashboard', tab='orders') }}"
+                   class="dashboard-nav-item {{ 'active' if active_tab == 'orders' }}">
+                    <span>📋</span> Customer Orders ({{ orders|length }})
+                </a>
+                <a href="{{ url_for('artisan_dashboard', tab='profile') }}"
+                   class="dashboard-nav-item {{ 'active' if active_tab == 'profile' }}">
+                    <span>⚙️</span> Workshop & Profile
+                </a>
+                <hr style="border: none; border-top: 1px solid var(--sand-border); margin: 12px 0;">
+                <a href="{{ url_for('logout') }}" class="dashboard-nav-item" style="color: #dc2626;">
+                    <span>🚪</span> Logout
+                </a>
+            </aside>
+
+            <!-- Main Tab Content Area -->
+            <div class="dashboard-content-card">
+                <!-- TAB 1: Products Catalog -->
+                {% if active_tab == 'products' %}
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+                    <h3 style="font-family: var(--font-heading); font-size: 1.4rem; color: var(--wood-dark);">
+                        My Craft Catalog
+                    </h3>
+                    <a href="{{ url_for('artisan_dashboard', tab='add-product') }}" class="btn btn-primary btn-sm">
+                        ➕ Add New Product
+                    </a>
+                </div>
+
+                {% if products %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Craft Item</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>3D Model</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in products %}
+                        <tr>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <img src="{{ p.image }}" style="width: 44px; height: 44px; border-radius: var(--radius-sm); object-fit: cover;">
+                                    <div>
+                                        <a href="{{ url_for('product_detail', product_id=p.id) }}" style="font-weight: 700; color: var(--wood-dark);">
+                                            {{ p.title }}
+                                        </a>
+                                        {% if p.is_featured %}
+                                        <span class="badge-featured" style="font-size: 0.65rem; padding: 1px 6px;">Featured</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ p.category_name }}</td>
+                            <td style="font-weight: 800; color: var(--wood-dark);">₹{{ "{:,.0f}".format(p.price) }}</td>
+                            <td>
+                                {% if p.stock > 0 %}
+                                    <span style="color: var(--herbal-green); font-weight: 700;">{{ p.stock }}</span>
+                                {% else %}
+                                    <span style="color: #dc2626; font-weight: 700;">Out</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if p.model_3d or p.custom_glb_path %}
+                                <span class="status-pill delivered" style="cursor: pointer;"
+                                      onclick="open3DModal('{{ p.model_3d }}', '{{ p.custom_glb_path or '' }}', '{{ p.title|escape }}', '{{ p.price }}', '{{ artisan.full_name|escape }}', '{{ p.id }}')">
+                                    🌀 {{ p.model_3d or 'Custom GLB' }}
+                                </span>
+                                {% else %}
+                                <span style="color: var(--text-muted); font-size: 0.8rem;">None</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="display: flex; gap: 8px;">
+                                    <a href="{{ url_for('artisan_edit_product', product_id=p.id) }}" class="btn btn-outline-dark btn-sm">
+                                        ✏️ Edit
+                                    </a>
+                                    <form action="{{ url_for('artisan_delete_product', product_id=p.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this craft?');">
+                                        <button type="submit" class="btn btn-outline btn-sm" style="color: #dc2626; border-color: #dc2626;">
+                                            🗑️
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div style="text-align: center; padding: 48px;">
+                    <div style="font-size: 3rem; margin-bottom: 12px;">🏺</div>
+                    <h4>No Crafts Added Yet</h4>
+                    <p style="color: var(--text-muted); margin-bottom: 20px;">Start adding your handmade creations to showcase in the marketplace.</p>
+                    <a href="{{ url_for('artisan_dashboard', tab='add-product') }}" class="btn btn-primary btn-sm">Add Your First Craft</a>
+                </div>
+                {% endif %}
+
+                <!-- TAB 2: Add New Product -->
+                {% elif active_tab == 'add-product' %}
+                <h3 style="font-family: var(--font-heading); font-size: 1.4rem; color: var(--wood-dark); margin-bottom: 20px;">
+                    Add New Craft Creation
+                </h3>
+
+                <form action="{{ url_for('artisan_add_product') }}" method="POST" enctype="multipart/form-data">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Product Title *</label>
+                            <input type="text" name="title" class="form-control" placeholder="e.g. Hand-Carved Sheesham Jali Screen" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Handicraft Category *</label>
+                            <select name="category_id" class="form-control" required>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.icon }} {{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Price in Indian Rupees (₹) *</label>
+                            <input type="number" step="1" name="price" class="form-control" placeholder="e.g. 2499" required min="1">
+                        </div>
+                        <div class="form-group">
+                            <label>Stock / Quantity Available *</label>
+                            <input type="number" name="stock" class="form-control" value="5" min="1" required>
+                        </div>
+                    </div>
+
+                    <!-- Images -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Product Image URL</label>
+                            <input type="url" name="image_url" class="form-control" placeholder="https://images.unsplash.com/...">
+                        </div>
+                        <div class="form-group">
+                            <label>Or Upload Product Photo</label>
+                            <input type="file" name="image_file" class="form-control" accept="image/*">
+                        </div>
+                    </div>
+
+                    <!-- 3D Visualization Options -->
+                    <div style="background: var(--sand-cream); padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--sand-border); margin-bottom: 20px;">
+                        <h4 style="font-size: 1rem; color: var(--wood-dark); margin-bottom: 12px;">🌀 Optional 3D Product Model Feature</h4>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Select Procedural 3D Model Preset</label>
+                                <select name="model_3d" class="form-control">
+                                    <option value="artisan_packaging_box">📦 Reference Botanical Artisan Packaging Box</option>
+                                    <option value="vase_terracotta">🏺 Pottery / Terracotta Kalash Vase</option>
+                                    <option value="wooden_box">🪵 Carved Wooden Sheesham Box</option>
+                                    <option value="jewelry_necklace">💍 Kundan Medallion Jewellery</option>
+                                    <option value="madhubani_canvas">🎨 Traditional Canvas Painting</option>
+                                    <option value="handloom_stole">🧵 Handloom Silk Fabric Stole</option>
+                                    <option value="bamboo_basket">🎍 Assamese Cane & Bamboo Basket</option>
+                                    <option value="brass_diya">🪔 Traditional Brass Diya Lamp</option>
+                                    <option value="eco_planter">🌿 Eco-friendly Terracotta Planter</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Or Upload Custom 3D Model (.glb / .gltf)</label>
+                                <input type="file" name="model_file" class="form-control" accept=".glb,.gltf">
+                            </div>
+                        </div>
+                        <small style="color: var(--text-muted); font-size: 0.78rem;">
+                            Customers can rotate your product 360°, inspect textures, and zoom before purchasing.
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Detailed Craft Description *</label>
+                        <textarea name="description" class="form-control" placeholder="Describe the traditional making process, village origins, cultural motifs..." required></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Materials Used</label>
+                            <input type="text" name="material" class="form-control" placeholder="e.g. Natural Riverbed Clay, Organic Vegetable Dyes">
+                        </div>
+                        <div class="form-group">
+                            <label>Dimensions / Proportions</label>
+                            <input type="text" name="dimensions" class="form-control" placeholder="e.g. 10 x 6 x 4 inches, Weight: 1.2 kg">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Care Instructions</label>
+                        <input type="text" name="care_instructions" class="form-control" placeholder="e.g. Clean with soft dry cotton cloth. Avoid water exposure.">
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">Publish Craft to Marketplace</button>
+                </form>
+
+                <!-- TAB 3: Customer Orders Received -->
+                {% elif active_tab == 'orders' %}
+                <h3 style="font-family: var(--font-heading); font-size: 1.4rem; color: var(--wood-dark); margin-bottom: 20px;">
+                    Customer Orders Received ({{ orders|length }})
+                </h3>
+
+                {% if orders %}
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Order #</th>
+                            <th>Buyer Details</th>
+                            <th>Craft Item</th>
+                            <th>Qty</th>
+                            <th>Amount</th>
+                            <th>Shipping Address</th>
+                            <th>Fulfillment Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ord in orders %}
+                        <tr>
+                            <td><strong>{{ ord.order_number }}</strong><br><small style="color: var(--text-muted);">{{ ord.created_at[:10] }}</small></td>
+                            <td>
+                                <strong>{{ ord.buyer_name }}</strong><br>
+                                <small style="color: var(--text-muted);">{{ ord.buyer_phone or ord.buyer_email }}</small>
+                            </td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <img src="{{ ord.product_image }}" style="width: 36px; height: 36px; border-radius: var(--radius-sm); object-fit: cover;">
+                                    <span style="font-size: 0.85rem; font-weight: 600;">{{ ord.product_title }}</span>
+                                </div>
+                            </td>
+                            <td style="text-align: center; font-weight: 700;">{{ ord.quantity }}</td>
+                            <td style="font-weight: 800; color: var(--wood-dark);">₹{{ "{:,.0f}".format(ord.price * ord.quantity) }}</td>
+                            <td style="max-width: 220px; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.4;">
+                                {{ ord.shipping_address }}
+                            </td>
+                            <td>
+                                <form action="{{ url_for('artisan_update_order_status', item_id=ord.item_id) }}" method="POST">
+                                    <select name="status" class="sort-select" onchange="this.form.submit()" style="font-size: 0.82rem; padding: 4px 8px;">
+                                        <option value="Processing" {{ 'selected' if ord.item_status == 'Processing' }}>Processing</option>
+                                        <option value="Shipped" {{ 'selected' if ord.item_status == 'Shipped' }}>Shipped 🚚</option>
+                                        <option value="Delivered" {{ 'selected' if ord.item_status == 'Delivered' }}>Delivered ✓</option>
+                                    </select>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div style="text-align: center; padding: 48px;">
+                    <div style="font-size: 3rem; margin-bottom: 12px;">📋</div>
+                    <h4>No Customer Orders Received Yet</h4>
+                    <p style="color: var(--text-muted);">Orders placed for your handcrafted items will appear here with shipping addresses.</p>
+                </div>
+                {% endif %}
+
+                <!-- TAB 4: Artisan Workshop Settings -->
+                {% elif active_tab == 'profile' %}
+                <h3 style="font-family: var(--font-heading); font-size: 1.4rem; color: var(--wood-dark); margin-bottom: 20px;">
+                    Artisan Workshop & Contact Settings
+                </h3>
+
+                <form action="{{ url_for('update_artisan_profile') }}" method="POST" style="max-width: 640px;">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Artisan Name *</label>
+                            <input type="text" name="full_name" class="form-control" value="{{ artisan.full_name }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Direct Contact Phone *</label>
+                            <input type="tel" name="phone" class="form-control" value="{{ artisan.phone or '' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Craft Specialty / Discipline</label>
+                            <input type="text" name="craft_specialty" class="form-control" value="{{ artisan.craft_specialty or '' }}">
+                        </div>
+                        <div class="form-group">
+                            <label>City & State</label>
+                            <input type="text" name="location" class="form-control" value="{{ artisan.location or '' }}">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Workshop Physical Address</label>
+                        <input type="text" name="workshop_address" class="form-control" value="{{ artisan.workshop_address or '' }}" placeholder="Studio address where crafts are created">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Profile Avatar Photo URL</label>
+                        <input type="url" name="avatar" class="form-control" value="{{ artisan.avatar }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Artisan Heritage Story & Bio</label>
+                        <textarea name="bio" class="form-control" style="min-height: 120px;">{{ artisan.bio or '' }}</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg">Update Workshop Profile</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

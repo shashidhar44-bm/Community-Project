@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CraftConnect – Local Artisan & Handicraft Marketplace{% endblock %}</title>
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏺</text></svg>">
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Three.js and OrbitControls from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <!-- CraftConnect 3D Engine -->
+    <script src="{{ url_for('static', filename='js/craft3d.js') }}"></script>
+</head>
+<body>
+
+    <!-- Top Announcement Bar -->
+    <div class="top-bar">
+        <div class="container">
+            <span>100% Authentic Handcrafted Goods • <span class="highlight">Free Shipping</span> on orders above ₹1,999 • Direct Artisan Support</span>
+        </div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <header class="navbar">
+        <div class="container nav-inner">
+            <!-- Brand -->
+            <a href="{{ url_for('home') }}" class="nav-brand">
+                <div class="nav-logo-icon" style="font-size: 1.05rem; font-weight: 700; letter-spacing: 0.5px;">CC</div>
+                <div class="nav-brand-text">
+                    <h1>Craft<span>Connect</span></h1>
+                    <small>Artisan &amp; Handicraft Marketplace</small>
+                </div>
+            </a>
+
+            <!-- Search Bar -->
+            <form action="{{ url_for('shop') }}" method="GET" class="nav-search">
+                <span class="nav-search-icon">🔍</span>
+                <input type="text" name="search" placeholder="Search pottery, silk, woodwork, jewelry..." value="{{ request.args.get('search', '') }}">
+            </form>
+
+            <!-- Navigation Links -->
+            <nav class="nav-links">
+                <a href="{{ url_for('home') }}" class="nav-link {{ 'active' if request.endpoint == 'home' }}">Home</a>
+                <a href="{{ url_for('shop') }}" class="nav-link {{ 'active' if request.endpoint == 'shop' }}">Marketplace</a>
+                <a href="{{ url_for('artisans') }}" class="nav-link {{ 'active' if request.endpoint in ['artisans', 'artisan_profile'] }}">Artisans</a>
+                <a href="{{ url_for('about') }}" class="nav-link {{ 'active' if request.endpoint == 'about' }}">About Us</a>
+                <a href="{{ url_for('contact') }}" class="nav-link {{ 'active' if request.endpoint == 'contact' }}">Contact</a>
+            </nav>
+
+            <!-- Actions (Wishlist, Cart, User) -->
+            <div class="nav-actions">
+                {% if session.get('user_id') %}
+                <a href="{{ url_for('wishlist') }}" class="nav-icon-btn" title="Wishlist">
+                    ❤️
+                    {% if wishlist_count > 0 %}
+                    <span class="badge">{{ wishlist_count }}</span>
+                    {% endif %}
+                </a>
+                {% endif %}
+
+                <a href="{{ url_for('cart') }}" class="nav-icon-btn" title="Shopping Cart">
+                    🛒
+                    {% if cart_count > 0 %}
+                    <span class="badge">{{ cart_count }}</span>
+                    {% endif %}
+                </a>
+
+                {% if session.get('user_id') %}
+                <div class="user-menu">
+                    <button type="button" class="user-btn" onclick="toggleUserDropdown(event)">
+                        <img src="{{ current_user.avatar if current_user and current_user.avatar else 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80' }}" class="user-avatar-sm" alt="Avatar">
+                        <span>{{ session.get('full_name', '').split()[0] }}</span>
+                        <span class="user-role-badge {{ session.get('role') }}">{{ session.get('role') }}</span>
+                        <span style="font-size: 0.7rem;">▼</span>
+                    </button>
+                    <div class="user-dropdown" id="userDropdown">
+                        {% if session.get('role') == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}">⚡ Admin Dashboard</a>
+                        <a href="{{ url_for('admin_dashboard', tab='approvals') }}">👥 Artisan Approvals</a>
+                        <a href="{{ url_for('admin_dashboard', tab='messages') }}">✉️ Inquiries</a>
+                        {% elif session.get('role') == 'artisan' %}
+                        <a href="{{ url_for('artisan_dashboard') }}">🎨 Artisan Studio</a>
+                        <a href="{{ url_for('artisan_dashboard', tab='add-product') }}">➕ Add Craft Item</a>
+                        <a href="{{ url_for('artisan_dashboard', tab='orders') }}">📦 Customer Orders</a>
+                        <a href="{{ url_for('artisan_dashboard', tab='profile') }}">⚙️ Workshop Profile</a>
+                        {% else %}
+                        <a href="{{ url_for('customer_dashboard') }}">👤 My Account</a>
+                        <a href="{{ url_for('customer_dashboard', tab='orders') }}">📦 Order History</a>
+                        <a href="{{ url_for('customer_dashboard', tab='addresses') }}">📍 Saved Addresses</a>
+                        <a href="{{ url_for('wishlist') }}">❤️ My Wishlist</a>
+                        {% endif %}
+                        <hr>
+                        <a href="{{ url_for('logout') }}" style="color: #dc2626;">🚪 Logout</a>
+                    </div>
+                </div>
+                {% else %}
+                <div style="display: flex; gap: 8px;">
+                    <a href="{{ url_for('login') }}" class="btn btn-outline btn-sm">Login</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Register</a>
+                </div>
+                {% endif %}
+
+                <!-- Mobile Toggle -->
+                <button class="mobile-nav-toggle" type="button" onclick="toggleMobileMenu()" aria-controls="mobileDrawer" aria-expanded="false" aria-label="Open navigation menu">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Drawer Menu -->
+    <div id="mobileDrawer" role="navigation" aria-label="Mobile navigation" style="display: none; background: #fff; padding: 20px; border-bottom: 2px solid var(--sand-border);">
+        <form action="{{ url_for('shop') }}" method="GET" style="margin-bottom: 16px;">
+            <input type="text" name="search" placeholder="Search crafts..." class="form-control">
+        </form>
+        <div style="display: flex; flex-direction: column; gap: 12px; font-weight: 600;">
+            <a href="{{ url_for('home') }}">Home</a>
+            <a href="{{ url_for('shop') }}">Marketplace</a>
+            <a href="{{ url_for('artisans') }}">Artisans</a>
+            <a href="{{ url_for('about') }}">About Us</a>
+            <a href="{{ url_for('contact') }}">Contact Us</a>
+            <hr>
+            {% if session.get('user_id') %}
+                {% if session.get('role') == 'admin' %}
+                    <a href="{{ url_for('admin_dashboard') }}">Admin Dashboard</a>
+                {% elif session.get('role') == 'artisan' %}
+                    <a href="{{ url_for('artisan_dashboard') }}">Artisan Studio</a>
+                {% else %}
+                    <a href="{{ url_for('customer_dashboard') }}">Customer Dashboard</a>
+                {% endif %}
+                <a href="{{ url_for('wishlist') }}">Wishlist ({{ wishlist_count }})</a>
+                <a href="{{ url_for('cart') }}">Cart ({{ cart_count }})</a>
+                <a href="{{ url_for('logout') }}" style="color: #dc2626;">Logout</a>
+            {% else %}
+                <a href="{{ url_for('login') }}">Login</a>
+                <a href="{{ url_for('register') }}">Register as Artisan or Buyer</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Flash Messages Container -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash-alert {{ category }}">
+                        <div>
+                            {% if category == 'success' %}✓ {% elif category == 'error' %}✕ {% elif category == 'warning' %}⚠ {% else %}ℹ {% endif %}
+                            {{ message }}
+                        </div>
+                        <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content Area -->
+    <main style="flex: 1;">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- 3D Interactive Quick View Modal (Global) -->
+    <div class="modal-backdrop" id="craft3dModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h3 id="modalCraftTitle">3D Interactive Craft View</h3>
+                    <small style="color: var(--text-muted);">Use mouse or touch to rotate 360° • Scroll to zoom</small>
+                </div>
+                <button type="button" class="modal-close" onclick="close3DModal()">×</button>
+            </div>
+            <div id="modal3dCanvas" style="width: 100%; height: 500px; background: #fcf8f2; position: relative;"></div>
+            <div style="padding: 16px 24px; background: var(--sand-cream); display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--sand-border);">
+                <div id="modalCraftDetails">
+                    <span id="modalCraftPrice" style="font-weight: 800; font-size: 1.25rem; color: var(--wood-dark);"></span>
+                    <span id="modalCraftArtisan" style="color: var(--text-secondary); margin-left: 12px; font-size: 0.9rem;"></span>
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <a id="modalDetailLink" href="#" class="btn btn-outline-dark btn-sm">View Full Details</a>
+                    <form id="modalCartForm" method="POST" action="">
+                        <button type="submit" class="btn btn-primary btn-sm">🛒 Add to Cart</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <!-- Col 1: About -->
+                <div class="footer-col footer-about">
+                    <h4>🏺 CraftConnect</h4>
+                    <p>India’s premier ethical handicraft marketplace bridging traditional rural artisans, master craftspersons, and conscious patrons worldwide. Every handcrafted piece preserves centuries-old heritage.</p>
+                    <div style="display: flex; gap: 12px; font-size: 1.3rem;">
+                        <span title="Handcrafted in India">🇮🇳</span>
+                        <span title="Eco-friendly packaging">🌿</span>
+                        <span title="Fair-trade guarantee">⚖️</span>
+                        <span title="Direct artisan earnings">🤝</span>
+                    </div>
+                </div>
+
+                <!-- Col 2: Categories -->
+                <div class="footer-col">
+                    <h4>Craft Traditions</h4>
+                    <div class="footer-links">
+                        <a href="{{ url_for('shop', slug='pottery-ceramics') }}">🏺 Pottery & Ceramics</a>
+                        <a href="{{ url_for('shop', slug='wooden-handicrafts') }}">🪵 Wooden Handicrafts</a>
+                        <a href="{{ url_for('shop', slug='handmade-jewellery') }}">💍 Handmade Jewellery</a>
+                        <a href="{{ url_for('shop', slug='traditional-paintings') }}">🎨 Traditional Paintings</a>
+                        <a href="{{ url_for('shop', slug='handloom-textiles') }}">🧵 Handloom & Textiles</a>
+                        <a href="{{ url_for('shop', slug='bamboo-products') }}">🎍 Bamboo Products</a>
+                        <a href="{{ url_for('shop', slug='home-decorations') }}">🪔 Home Decorations</a>
+                        <a href="{{ url_for('shop', slug='eco-friendly-crafts') }}">🌿 Eco-friendly Crafts</a>
+                    </div>
+                </div>
+
+                <!-- Col 3: Artisans & Community -->
+                <div class="footer-col">
+                    <h4>Community</h4>
+                    <div class="footer-links">
+                        <a href="{{ url_for('artisans') }}">Meet Our Artisans</a>
+                        <a href="{{ url_for('about') }}">Our Fair-Trade Promise</a>
+                        <a href="{{ url_for('register') }}?role=artisan">Join as an Artisan</a>
+                        <a href="{{ url_for('login') }}">Artisan Studio Portal</a>
+                        <a href="{{ url_for('contact') }}">Craft Cluster Tours</a>
+                        <a href="{{ url_for('shop') }}">Corporate Gifting</a>
+                    </div>
+                </div>
+
+                <!-- Col 4: Contact & Support -->
+                <div class="footer-col">
+                    <h4>Studio & Help</h4>
+                    <div class="footer-contact-item">
+                        <span>📍</span>
+                        <span>Hubballi, Karnataka, India</span>
+                    </div>
+                    <div class="footer-contact-item">
+                        <span>📞</span>
+                        <span>0123456789</span>
+                    </div>
+                    <div class="footer-contact-item">
+                        <span>✉️</span>
+                        <span>hubballi.artisan@gmail.com</span>
+                    </div>
+                    <div class="footer-contact-item">
+                        <span>⏰</span>
+                        <span>Mon – Sat: 9:30 AM – 7:00 PM IST</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© {{ now.year }} CraftConnect Marketplace Pvt. Ltd. Dedicated to preserving Indian indigenous handicrafts.</p>
+                <div style="display: flex; gap: 20px;">
+                    <a href="{{ url_for('about') }}">Heritage Charter</a>
+                    <a href="{{ url_for('contact') }}">Privacy & Security</a>
+                    <a href="{{ url_for('contact') }}">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Global Javascript Helpers -->
+    <script>
+        function toggleUserDropdown(e) {
+            e.stopPropagation();
+            const dd = document.getElementById('userDropdown');
+            if (dd) dd.classList.toggle('show');
+        }
+
+        window.addEventListener('click', function() {
+            const dd = document.getElementById('userDropdown');
+            if (dd) dd.classList.remove('show');
+        });
+
+        function toggleMobileMenu() {
+            const el = document.getElementById('mobileDrawer');
+            if (el) {
+                const opening = el.style.display === 'none';
+                el.style.display = opening ? 'block' : 'none';
+                document.querySelector('.mobile-nav-toggle')?.setAttribute('aria-expanded', opening ? 'true' : 'false');
+            }
+        }
+
+        // Global 3D Quick-View Modal Launcher
+        let currentModalViewer = null;
+
+        function open3DModal(modelKey, customGlb, title, price, artisan, productId) {
+            const modal = document.getElementById('craft3dModal');
+            const canvasEl = document.getElementById('modal3dCanvas');
+            document.getElementById('modalCraftTitle').innerText = title || '3D Interactive Craft View';
+            document.getElementById('modalCraftPrice').innerText = '₹' + Number(price).toLocaleString('en-IN');
+            document.getElementById('modalCraftArtisan').innerText = 'Crafted by ' + artisan;
+            document.getElementById('modalDetailLink').href = '/product/' + productId;
+            document.getElementById('modalCartForm').action = '/cart/add/' + productId;
+
+            modal.classList.add('show');
+
+            if (currentModalViewer) {
+                currentModalViewer.destroy();
+                currentModalViewer = null;
+            }
+
+            // Mount Three.js Viewer
+            setTimeout(() => {
+                currentModalViewer = Craft3D.mount(canvasEl, {
+                    modelKey: modelKey || 'vase_terracotta',
+                    customGlb: customGlb || null,
+                    autoRotate: true
+                });
+            }, 50);
+        }
+
+        function close3DModal() {
+            const modal = document.getElementById('craft3dModal');
+            modal.classList.remove('show');
+            if (currentModalViewer) {
+                currentModalViewer.destroy();
+                currentModalViewer = null;
+            }
+        }
+
+        // Close on ESC
+        window.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') close3DModal();
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
